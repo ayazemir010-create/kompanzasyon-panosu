@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kompanzasyon Panosu Seçici</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  iş aracı: sakin, kesin, mühendislik çizimi gibi düzenli
+   IDEA   bir kompanzasyon panosunun ön kapağı ve teklif föyü
+   PICTURE pano içindeki kademeler (kondansatör blokları), maks/min yükte hangilerinin devrede olduğu
+   COLOUR beyaz zemin, mürekkep #10131a, prusya mavisi #0b4f8a ana renk, karmin #c1121f yalnızca sonuç
+   TYPE   Literata 600/700 başlıklar + Literata metin
+   LAYOUT dizüstü: solda form, sağda canlı sonuç; telefonda başlık, sonuç, form sırasıyla */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8ebf1);--mute:light-dark(#566070,#9aa4b4);--line:light-dark(#d9dee6,#2a313c);--soft:light-dark(#f2f5f9,#161b23);--pru:light-dark(#0b4f8a,#5fa8ea);--pru-ink:#fff;--car:light-dark(#c1121f,#ff6b73);--on:light-dark(#0b4f8a,#3d8fd6);--off:light-dark(#e6eaf0,#232a35)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,"Times New Roman",serif;overflow-x:clip}
+h1,h2,h3{font-weight:700;line-height:1.1;letter-spacing:-.02em;text-wrap:balance;margin:0}
+a{color:var(--pru)}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,4vw)}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+button,select,input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--pru);color:var(--pru-ink)}
+.top .wrap{display:flex;flex-wrap:wrap;gap:8px 32px;align-items:end;justify-content:space-between;padding-block:26px 22px}
+.top h1{font-size:clamp(30px,4vw,44px)}
+.top p{margin:6px 0 0;max-width:60ch;opacity:.9}
+.top .meta{font-size:14px;opacity:.85;text-align:right}
+@media (max-width:600px){.top .meta{text-align:left}}
+</style>
+<header class="top"><div class="wrap">
+  <div><h1>Kompanzasyon Panosu Seçici</h1>
+  <p>Tesisten aldığınız ölçümleri girin; gerekli kondansatör gücü, kademe dizisi ve markalı malzeme listesi fiyatıyla birlikte çıkar.</p></div>
+  <div class="meta">KOÜ Elektrik Mühendisliği Projesi<br>Fiyatlar: Aralık 2026</div>
+</div></header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:28px;padding-block:28px}
+form fieldset{border:1px solid var(--line);border-radius:10px;padding:14px 16px 6px;margin:0 0 14px}
+legend{font-weight:700;padding:0 6px;font-size:17px}
+.f{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:10px;align-items:center;margin-bottom:10px}
+.f label{font-size:15px;line-height:1.3}
+.f small{display:block;color:var(--mute);font-size:13px}
+input[type=number],select{width:100%;height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);font-size:16px;text-align:right}
+select{text-align:left}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--pru);outline-offset:2px}
+.chk{display:flex;gap:10px;align-items:center;margin:4px 0 12px;font-size:15px}
+.chk input{width:20px;height:20px;accent-color:var(--pru)}
+details.yardim{font-size:14px;margin:0 0 12px;background:var(--soft);border-radius:8px;padding:8px 12px}
+details.yardim summary{cursor:pointer;font-weight:600}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--pru);background:var(--bg);color:var(--pru);cursor:pointer;font-weight:600}
+.btn.ana{background:var(--pru);color:var(--pru-ink)}
+.btn:hover{filter:brightness(1.08)}
+@media (max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.sonuc{order:-1}}
+</style>
+<main class="wrap main">
+<form id="form" autocomplete="off">
+  <fieldset><legend>1 · Şebeke ve trafo</legend>
+    <div class="f"><label for="u">Şebeke gerilimi (V)<small>faz-faz</small></label><input id="u" type="number" step="1" value="400"></div>
+    <div class="f"><label for="trafo">Trafo gücü (kVA)<small>trafo etiketinden</small></label><input id="trafo" type="number" step="10" value="1000"></div>
+    <div class="f"><label for="uk">Kısa devre gerilimi uk (%)<small>trafo etiketinden</small></label><input id="uk" type="number" step="0.1" value="6"></div>
+    <div class="f"><label for="hedef">Hedef cosφ<small>EPDK için ≥ 0,981</small></label><input id="hedef" type="number" step="0.01" min="0.8" max="1" value="0.95"></div>
+  </fieldset>
+  <fieldset><legend>2 · Yük ölçümü</legend>
+    <div class="f"><label for="pMax">En yüksek yük P (kW)</label><input id="pMax" type="number" step="1" value="400"></div>
+    <div class="f"><label for="cosMax">Bu yükteki cosφ</label><input id="cosMax" type="number" step="0.01" value="0.75"></div>
+    <div class="f"><label for="pMin">En düşük yük P (kW)<small>gece, hafta sonu</small></label><input id="pMin" type="number" step="1" value="280"></div>
+    <div class="f"><label for="cosMin">Bu yükteki cosφ</label><input id="cosMin" type="number" step="0.01" value="0.75"></div>
+    <details class="yardim"><summary>cosφ'yi faturadan hesapla</summary>
+      <div class="f" style="margin-top:10px"><label for="kwh">Aylık aktif enerji (kWh)</label><input id="kwh" type="number" step="1" value="120000"></div>
+      <div class="f"><label for="kvarh">Aylık endüktif reaktif (kVArh)</label><input id="kvarh" type="number" step="1" value="105000"></div>
+      <p style="margin:0 0 8px">cosφ = cos(arctan(kVArh / kWh)) = <b id="fatCos" class="num">—</b> <button type="button" class="btn" id="fatUygula" style="min-height:36px;margin-left:6px">Maks. yüke uygula</button></p>
+    </details>
+  </fieldset>
+  <fieldset><legend>3 · Harmonik</legend>
+    <div class="f"><label for="gh">Doğrusal olmayan yük (kW)<small>sürücü, UPS, doğrultucu</small></label><input id="gh" type="number" step="1" value="60"></div>
+    <div class="f"><label for="thdu">THDu (%)<small>analizörden</small></label><input id="thdu" type="number" step="0.1" value="2"></div>
+    <div class="f"><label for="thdi">THDi (%)</label><input id="thdi" type="number" step="0.1" value="10"></div>
+    <label class="chk"><input id="ucuncu" type="checkbox"> 3. harmonik baskın (tek faz yükler)</label>
+  </fieldset>
+  <fieldset><legend>4 · Malzeme ve fiyat</legend>
+    <div class="f"><label for="marka">Marka</label><select id="marka"><option value="ENTES">ENTES</option><option value="EKON">EKON</option><option value="SCHNEIDER">Schneider Electric</option></select></div>
+    <div class="f"><label for="maxKademe">Röle en çok kademe</label><select id="maxKademe"><option>6</option><option>8</option><option selected>12</option><option>15</option><option>18</option></select></div>
+    <div class="f"><label for="eur">Euro kuru (TL)</label><input id="eur" type="number" step="0.01" value="55.20"></div>
+    <div class="f"><label for="usd">Dolar kuru (TL)</label><input id="usd" type="number" step="0.01" value="51.00"></div>
+    <div class="f"><label for="iskonto">Bayi iskontosu (%)<small>piyasada %35–45 yaygın</small></label><input id="iskonto" type="number" step="1" min="0" max="80" value="0"></div>
+  </fieldset>
+  <div class="btns"><button type="button" class="btn" id="ornek">Örnek tesisi yükle</button><button type="button" class="btn" id="sifirla">Temizle</button></div>
+</form>
+
+<style>
+.sonuc{display:flex;flex-direction:column;gap:18px;align-self:start}
+@media (min-width:861px){.sonuc{position:sticky;top:16px}}
+.bas{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline}
+.buyuk{font-size:clamp(52px,7vw,78px);font-weight:700;line-height:1;color:var(--car);letter-spacing:-.03em}
+.buyuk small{font-size:.38em;margin-left:6px;color:var(--ink);letter-spacing:0}
+.bas p{margin:0;max-width:44ch;color:var(--mute)}
+.pano{border:2px solid var(--ink);border-radius:12px;padding:14px 16px 10px;background:var(--soft)}
+.pano h3{font-size:17px;margin-bottom:10px}
+.sira{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;align-items:center;margin-bottom:10px}
+.sira b{font-size:14px;line-height:1.2}
+.sira b span{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.kutular{display:flex;gap:4px;align-items:stretch;height:58px}
+.kd{flex:var(--w) 1 0;border-radius:6px;background:var(--off);color:var(--mute);display:grid;place-items:center;font-size:13px;line-height:1.1;text-align:center;border:1px solid var(--line);transition:background .25s}
+.kd.on{background:var(--on);color:#fff;border-color:transparent}
+.pano .ipucu{font-size:13px;color:var(--mute);margin:2px 0 0}
+.rakam{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.rakam div{background:var(--bg);padding:12px 14px}
+.rakam dt{font-size:13px;color:var(--mute)}
+.rakam dd{margin:2px 0 0;font-size:18px;font-weight:600;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+.uyari{margin:0;padding:12px 16px 12px 34px;border-radius:10px;background:color-mix(in srgb,var(--car) 8%,var(--bg));font-size:15px}
+.uyari:empty{display:none}
+.hata{padding:16px;border:2px solid var(--car);border-radius:10px;color:var(--car);font-weight:600}
+</style>
+<section class="sonuc" aria-live="polite">
+  <div class="bas"><div class="buyuk num" id="rQc">—</div><p id="rQcAlt">Gerekli kondansatör gücü</p></div>
+  <div class="pano"><h3 id="rDizi">Kademe dizisi</h3><div id="rPano"></div><p class="ipucu">Mavi: rölenin devreye aldığı kademe · Gri: devre dışı</p></div>
+  <dl class="rakam" id="rRakam" style="margin:0"></dl>
+  <ul class="uyari" id="rUyari"></ul>
+</section>
+</main>
+
+<style>
+.band{padding-block:clamp(24px,3.5vw,48px);border-top:1px solid var(--line)}
+.band h2{font-size:clamp(26px,3vw,34px);margin-bottom:6px}
+.band .lead{margin:0 0 18px;color:var(--mute);max-width:72ch}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.r,th.r{text-align:right}
+tr.grp td{background:var(--soft);font-weight:700;font-size:14px}
+tfoot td{font-weight:700;border-bottom:0}
+tfoot tr:last-child td{font-size:18px;color:var(--car)}
+.kod{font-size:13px;color:var(--mute);display:block}
+.not{font-size:13px;color:var(--mute)}
+.arac{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.arac span{font-size:14px;color:var(--mute)}
+@media (max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}.stack tr.grp td::before{content:none}}
+</style>
+<section class="band"><div class="wrap">
+  <h2>Pano malzeme listesi</h2>
+  <p class="lead" id="mLead">Liste fiyatları KDV hariçtir. Excel dosyasında her satırın tutarı formülle hesaplanır, iskonto ve KDV değiştirilebilir.</p>
+  <div class="arac"><button class="btn ana" id="xlsx" type="button">Excel fiyat tablosunu indir</button><button class="btn" id="kopya" type="button">Tabloyu kopyala</button><span id="durum"></span></div>
+  <div class="scroll"><table class="stack" id="mTablo"><thead><tr><th>Malzeme</th><th>Marka</th><th class="r">Adet</th><th class="r">Birim fiyat (TL)</th><th class="r">Tutar (TL)</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Hesap adım adım</h2>
+  <p class="lead">Programın kullandığı formüller ve bu tesis için ara sonuçlar.</p>
+  <div class="scroll"><table id="hTablo"><thead><tr><th>Adım</th><th>Formül</th><th class="r">Maksimum yük</th><th class="r">Minimum yük</th></tr></thead><tbody></tbody></table></div>
+  <h3 style="margin:22px 0 8px;font-size:20px">Harmonik değerlendirme</h3>
+  <ol id="hHarm" style="margin:0;padding-left:22px"></ol>
+</div></section>
+
+<style>
+.veri{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px;list-style:none;padding:0;margin:0}
+.veri li{border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.veri b{display:block;font-size:16px}
+.veri span{display:block;font-size:14px;color:var(--mute);margin-top:2px}
+.veri em{display:block;font-style:normal;font-size:14px;margin-top:6px}
+</style>
+<section class="band" style="background:var(--soft)"><div class="wrap">
+  <h2>Tesiste toplanacak veriler</h2>
+  <p class="lead">Bir tesise kompanzasyon panosu için gittiğinizde bu listeyi doldurun. Her verinin hangi hesapta kullanıldığı altında yazar.</p>
+  <ul class="veri" id="veriListe"></ul>
+</div></section>
+
+<style>footer{padding-block:20px 36px;font-size:14px;color:var(--mute)}
+.kimlik{position:fixed;right:0;top:50%;z-index:50;display:flex;align-items:stretch;transform:translate(calc(100% - 44px),-50%);transition:transform .35s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 6px 18px rgb(0 0 0/.18))}
+.kimlik.acik{transform:translate(0,-50%)}
+.kimlik button{width:44px;min-height:150px;border:0;border-radius:10px 0 0 10px;background:var(--car);color:#fff;cursor:pointer;font-weight:700;font-size:14px;letter-spacing:.08em;writing-mode:vertical-rl;transform:rotate(180deg);padding:12px 0}
+.kimlik button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.kimlik .kart{background:var(--bg);border:1px solid var(--line);border-right:0;padding:18px 22px;display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:220px}
+.kimlik .kart b{font-size:22px;letter-spacing:-.01em}
+.kimlik .kart span{font-size:13px;color:var(--mute)}
+.kimlik .kart .no{font-size:18px;color:var(--pru);font-variant-numeric:tabular-nums}
+@media (max-width:600px){.kimlik{top:auto;bottom:90px;transform:translate(calc(100% - 38px),0)}.kimlik.acik{transform:translate(0,0)}.kimlik button{width:38px;min-height:120px;font-size:12px}}
+</style>
+<aside class="kimlik" id="kimlik">
+  <button type="button" id="kimlikBtn" aria-expanded="false" aria-controls="kimlikKart">HAZIRLAYAN</button>
+  <div class="kart" id="kimlikKart">
+    <span>Hazırlayan</span>
+    <b>Emir Ayaz</b>
+    <div class="no">230206038</div>
+    <span>KOÜ Elektrik Mühendisliği</span>
+  </div>
+</aside>
+<footer class="wrap">Bu çıktı bir ön seçimdir. Nihai seçimde kondansatör toleransı, harmonik akım, anahtarlama geçici akımı ve kısa devre koordinasyonu üretici kataloglarıyla doğrulanmalı, harmonik ölçümü yapılmalıdır.</footer>
+
+<script>
+/* =====================================================================
+   KATALOG — markalı malzeme ve fiyat verisi
+   ---------------------------------------------------------------------
+   Her kalem: { kod, ad, deger, fiyat, pb, kaynak, not? }
+     deger : seçimde kullanılan büyüklük (kvar, A, çıkış sayısı, oran)
+     fiyat : liste fiyatı, KDV hariç
+     pb    : para birimi  "TL" | "EUR" | "USD"
+     kaynak: KAYNAKLAR içindeki anahtar
+   Fiyatları güncellemek için yalnızca bu dosyayı değiştirmek yeterlidir.
+   ===================================================================== */
+const KATALOG = {
+  derlemeTarihi: "6 Aralık 2026",
+  kur: { EUR: 55.20, USD: 51.00, tarih: "4 Aralık 2026", kaynak: "kur" },
+  kdv: 20,
+  // ENTES'in TL fiyatları Ağustos 2025 listesinden; güncel kontaktör liste
+  // fiyatları bu listenin ~1,37 katı (aşağıdaki kaynak "entesGuncel").
+  // Güncel fiyatı bulunamayan ENTES TL kalemlerine aynı katsayı uygulanır.
+  entesTLKatsayi: 1.37,
+
+  KAYNAKLAR: {
+    entes: { ad: "ENTES Fiyat Listesi, Ağustos 2025 (resmi PDF)", url: "https://www.entes.com.tr/uploads/contents/file/entes_fiyat_listesi_agustos_2025-6895b0e53ab55.pdf" },
+    entesGuncel: { ad: "ENTES kontaktör güncel liste fiyatları (hepsiwebte.com, Aralık 2026)", url: "https://www.hepsiwebte.com/kompanzasyon-kontaktorleri" },
+    ekon: { ad: "EKON 2026 Fiyat Listesi (Gata Elektrik yayını, Ekim 2026)", url: "https://gataelektrik.com/ekon-kondansator-2021" },
+    schneider: { ad: "Schneider Electric Türkiye e-mağaza, KDV hariç (Aralık 2026)", url: "https://eshop.se.com/tr/" },
+    csb: { ad: "Çevre, Şehircilik ve İklim Değişikliği Bak. Elektrik Rayiçleri, Haziran 2026", url: "https://webdosya.csb.gov.tr/v2/yfk/2026/06/elektrik-rayi-ler-2026-haziran-20260605134809.pdf" },
+    oznur: { ad: "Öznur Kablo Fiyat Listesi, Haziran 2026 (KDV hariç)", url: "https://www.oznurkablo.com.tr/upl/fiyat-listesi-Haziran-2026.pdf" },
+    tempa: { ad: "Tempa pano termostatı, n11.com (KDV dahil 388,13 TL → hariç)", url: "https://www.n11.com/arama?m=Tempa" },
+    kur: { ad: "Serbest piyasa kurları, 4 Aralık 2026 (Mynet Finans)", url: "https://finans.mynet.com/haber/detay/doviz/4-aralik-2026-dolar-bugun-kac-tl-serbest-piyasa-dolar-kuru/585863/" }
+  },
+
+  MARKALAR: {
+    ENTES: {
+      ad: "ENTES",
+      aciklama: "Yerli üretici; röle, kontaktör, kondansatör, reaktör, akım trafosu ve NH sigortanın hepsi tek listede.",
+      role: [
+        { kod: "RG3-12e (M3682)", ad: "Reaktif güç kontrol rölesi, 3 faz, 12 kademe", deger: 12, ct: 3, fiyat: 10380, pb: "TL", kaynak: "entes", guncelle: true },
+        { kod: "RGA-15S (M3772)", ad: "Reaktif güç kontrol rölesi, 15 kademe", deger: 15, ct: 3, fiyat: 17350, pb: "TL", kaynak: "entes", guncelle: true },
+        { kod: "RGA-20S (M3754)", ad: "Reaktif güç kontrol rölesi, 20 kademe", deger: 20, ct: 3, fiyat: 19350, pb: "TL", kaynak: "entes", guncelle: true },
+        { kod: "RGA-24S (M3943)", ad: "Reaktif güç kontrol rölesi, 24 kademe", deger: 24, ct: 3, fiyat: 21790, pb: "TL", kaynak: "entes", guncelle: true }
+      ],
+      kontaktor: [
+        { kod: "ENT-KT-2,5-C10", deger: 2.5, fiyat: 1812, pb: "TL", kaynak: "entesGuncel" },
+        { kod: "ENT-KT-5-C10", deger: 5, fiyat: 1908, pb: "TL", kaynak: "entesGuncel" },
+        { kod: "ENT-KT-7,5-C11", deger: 7.5, fiyat: 2832, pb: "TL", kaynak: "entesGuncel" },
+        { kod: "ENT-KT-12-C11", deger: 12.5, fiyat: 3108, pb: "TL", kaynak: "entesGuncel" },
+        { kod: "ENT-KT-16-C11", deger: 16.7, fiyat: 3612, pb: "TL", kaynak: "entesGuncel" },
+        { kod: "ENT-KT-20-C11", deger: 20, fiyat: 4332, pb: "TL", kaynak: "entesGuncel" },
+        { kod: "ENT-KT-25-C11", deger: 25, fiyat: 5064, pb: "TL", kaynak: "entesGuncel" },
+        { kod: "ENT-KT-33-C12", deger: 33.3, fiyat: 7944, pb: "TL", kaynak: "entesGuncel" },
+        { kod: "ENT-KT-40-C12", deger: 40, fiyat: 10356, pb: "TL", kaynak: "entesGuncel" },
+        { kod: "ENT-KT-60-C12", deger: 60, fiyat: 13944, pb: "TL", kaynak: "entesGuncel" },
+        { kod: "ENT-KT-75-C12", deger: 75, fiyat: 17484, pb: "TL", kaynak: "entesGuncel" },
+        { kod: "ENT-KT-100-C12 (M5681)", deger: 100, fiyat: 14580, pb: "TL", kaynak: "entes", guncelle: true }
+      ],
+      // Ağır hizmet tipi CXD trifaze kondansatörler; anahtar = anma gerilimi (V)
+      kondansator: {
+        450: [[5, 57], [7.5, 66.9], [10, 76.9], [12.5, 90.4], [15, 105], [20, 121], [25, 147], [30, 162], [40, 227], [50, 301]]
+          .map(([q, f]) => ({ kod: `CXD-450-${q}`, deger: q, fiyat: f, pb: "EUR", kaynak: "entes" })),
+        525: [[10, 94.2], [12.5, 105], [15, 125], [20, 152], [25, 170], [30, 190], [40, 247], [50, 331]]
+          .map(([q, f]) => ({ kod: `CXD-525-${q}`, deger: q, fiyat: f, pb: "EUR", kaynak: "entes" }))
+      },
+      // ENT.ERH-E50 detuned reaktör, p = %7, 189 Hz, 400 V
+      reaktor7: [[2, 135, "M5581"], [4, 148, "M5251"], [5, 155, "M5250"], [6.25, 155, "M5249"], [8, 167, "M5247"], [10, 182, "M5246"],
+        [12.5, 204, "M5245"], [15, 241, "M5244"], [16.6, 260, "M5243"], [20, 269, "M5242"], [22.2, 290, "M5241"], [25, 291, "M5240"],
+        [30, 306, "M5239"], [35, 330, "M5238"], [40, 346, "M5237"], [44.4, 372, "M5236"], [50, 384, "M5235"], [60, 474, "M5234"],
+        [65, 489, "M5233"], [75, 598, "M5232"], [80, 646, "M5231"], [85, 679, "M5438"], [100, 758, "M5230"]]
+        .map(([q, f, m]) => ({ kod: `ENT.ERH-E50-7-400 ${q} kvar (${m})`, deger: q, fiyat: f, pb: "EUR", kaynak: "entes" })),
+      ct: [[100, 850, "ENT.A30 M4148"], [150, 850, "ENT.A30 M4149"], [300, 690, "ENT.A30MN M4477"], [400, 730, "ENT.A30MN M4472"],
+        [500, 730, "ENT.A30MN M4468"], [600, 730, "ENT.A30MN M4465"], [1000, 1360, "ENT.A60 M4453"], [1500, 1480, "ENT.A80 M4514"]]
+        .map(([a, f, k]) => ({ kod: `${k} ${a}/5 A`, deger: a, fiyat: f, pb: "TL", kaynak: "entes", guncelle: true })),
+      sigorta: [20, 25, 40, 50, 63, 80, 100, 125, 160].map(a => ({ kod: `NH00 gG ${a} A`, deger: a, fiyat: 4.3, pb: "EUR", kaynak: "entes" }))
+        .concat([200, 250].map(a => ({ kod: `NH1 gG ${a} A`, deger: a, fiyat: 9.6, pb: "EUR", kaynak: "entes" }))),
+      ayirici: [
+        { kod: "ENT.AYR 160A (M5005)", ad: "NH00 sigortalı yük ayırıcı, 3 kutup", deger: 160, fiyat: 40.6, pb: "EUR", kaynak: "entes" },
+        { kod: "ENT.AYR 250A (M5006)", ad: "NH1 sigortalı yük ayırıcı, 3 kutup", deger: 250, fiyat: 98.3, pb: "EUR", kaynak: "entes" }
+      ]
+    },
+
+    EKON: {
+      ad: "EKON",
+      aciklama: "Yerli üretici; 2026 listesinde kondansatör, kontaktör, röle ve reaktör var. Akım trafosu ve NH sigorta listede olmadığından ENTES'ten alınır.",
+      role: [
+        { kod: "ApexKON 98312", ad: "Reaktif güç kontrol rölesi, 3 faz, 12 kademe", deger: 12, ct: 3, fiyat: 300, pb: "USD", kaynak: "ekon" },
+        { kod: "ApexKON 98418", ad: "Reaktif güç kontrol rölesi, 3 faz, 15 kademe + SVC, RS-485", deger: 15, ct: 3, fiyat: 495, pb: "USD", kaynak: "ekon" },
+        { kod: "ApexKON 98422", ad: "Reaktif güç kontrol rölesi, 3 faz, 18 kademe + SVC, RS-485", deger: 18, ct: 3, fiyat: 590, pb: "USD", kaynak: "ekon" }
+      ],
+      kontaktor: [[2.5, 27, 88002], [5, 28.5, 88005], [7.5, 42, 88007], [12.5, 54, 88012], [15, 59, 88015], [20, 65, 88020], [25, 80, 88025],
+        [30, 103, 88030], [40, 145, 88040], [50, 165, 88050], [60, 190, 88060], [80, 250, 88075], [90, 475, 88100]]
+        .map(([q, f, k]) => ({ kod: `EccKON ${k}`, deger: q, fiyat: f, pb: "EUR", kaynak: "ekon" })),
+      kondansator: {
+        // DuraKON tüp, 440 V anma (listede 400 V karşılığı da verilir)
+        440: [[3, 1510, 42025], [6, 1580, 42050], [9, 2200, 42075], [12, 2225, 42100], [15, 2650, 42125], [18, 3400, 42150],
+          [24, 4500, 42200], [30, 5220, 42250], [36, 6000, 42300], [48, 10400, 42400], [60, 11200, 42500]]
+          .map(([q, f, k]) => ({ kod: `DuraKON ${k}`, deger: q, fiyat: f, pb: "TL", kaynak: "ekon" })),
+        // SafeKON tüp, 525 V anma
+        525: [[2.5, 1650, 42525], [5, 2150, 42550], [10, 3000, 42600], [12.5, 3500, 42625], [15, 4050, 42650], [20, 5000, 42700],
+          [25, 6300, 42750], [30, 7350, 42800], [40, 11500, 42900], [50, 12750, 43000]]
+          .map(([q, f, k]) => ({ kod: `SafeKON ${k}`, deger: q, fiyat: f, pb: "TL", kaynak: "ekon" }))
+      },
+      reaktor7: [[2.5, 173, 82025], [5, 198, 82050], [6.25, 206, 82062], [10, 220, 82100], [12.5, 250, 82125], [15, 290, 82150],
+        [20, 325, 82200], [25, 345, 82250], [30, 365, 82300], [40, 419, 82400], [50, 463, 82500], [60, 579, 82600],
+        [75, 692, 82750], [80, 795, 82800], [100, 895, 83000]]
+        .map(([q, f, k]) => ({ kod: `Detuned reaktör ${k}`, deger: q, fiyat: f, pb: "USD", kaynak: "ekon" }))
+    },
+
+    SCHNEIDER: {
+      ad: "Schneider Electric",
+      aciklama: "Uluslararası marka; TeSys LC1D.K kontaktör, VarPlus Logic röle ve VarPlus Can kondansatör. Reaktör, akım trafosu ve NH sigorta ENTES'ten alınır.",
+      role: [
+        { kod: "VPL12N", ad: "Kompanzasyon rölesi VarPlus Logic, 12 kademe", deger: 12, ct: 1, fiyat: 19370, pb: "TL", kaynak: "schneider" }
+      ],
+      kontaktor: [[12.5, 3723, "LC1DFKM7"], [16.7, 4125, "LC1DGKM7"], [20, 4399, "LC1DLKM7"], [25, 5457, "LC1DMKM7"],
+        [30, 9492, "LC1DPKM7"], [40, 10246, "LC1DTKM7"], [60, 13300, "LC1DWK12M7"]]
+        .map(([q, f, k]) => ({ kod: `TeSys ${k}`, deger: q, fiyat: f, pb: "TL", kaynak: "schneider" })),
+      kondansator: {
+        440: [[7.5, 1393, "BLRCH075A090B44"], [14.3, 2023, "BLRCH143A172B44"], [20, 2419, "BLRCH200A240B44"], [28.5, 3017, "BLRCH285A342B44"]]
+          .map(([q, f, k]) => ({ kod: `VarPlus Can ${k}`, deger: q, fiyat: f, pb: "TL", kaynak: "schneider" })),
+        480: [[8.8, 2005, "BLRCH088A106B48"], [17, 2948, "BLRCH170A204B48"], [33.9, 4075, "BLRCH339A407B48"]]
+          .map(([q, f, k]) => ({ kod: `VarPlus Can ${k}`, deger: q, fiyat: f, pb: "TL", kaynak: "schneider" }))
+      }
+    }
+  },
+
+  // Markadan bağımsız ortak kalemler
+  ORTAK: {
+    salter: [[100, 10176, "C10F3TM100", "NSX100F 36kA 3P 100A TMD"], [160, 12336, "C16F3TM160", "NSX160F 36kA 3P 160A TMD"],
+      [250, 16176, "C25F3TM250", "NSX250F 36kA 3P 250A TMD"], [500, 57168, "C63N32M500", "NSX630N 50kA 3P 500A MicroLogic 2.3M"],
+      [630, 58464, "C63F32D630", "NSX630F 36kA 3P 630A MicroLogic 2.3"]]
+      .map(([a, f, k, ad]) => ({ kod: `Schneider ${k}`, ad: `Kompakt şalter ComPacT ${ad}`, deger: a, fiyat: f, pb: "TL", kaynak: "schneider" })),
+    pano: [
+      { kod: "ÇŞB 30.100.6201", ad: "Önden kapaklı sac pano (TS EN 60439-1)", deger: 1, fiyat: 33396.99, pb: "TL", kaynak: "csb" },
+      { kod: "ÇŞB 30.100.1101", ad: "Dikili tip galvaniz sac pano, en ≥ 1200 mm", deger: 2, fiyat: 64771.22, pb: "TL", kaynak: "csb" }
+    ],
+    fan: { kod: "Schneider NSYCVF85M230PF", ad: "ClimaSys filtreli pano fanı, IP54, 85 m³/h, 230 V", fiyat: 3393, pb: "TL", kaynak: "schneider" },
+    termostat: { kod: "Tempa 1NO", ad: "Pano termostatı (fan için), 0–60 °C", fiyat: 323.44, pb: "TL", kaynak: "tempa" },
+    // H07V-K (NYAF) bakır, TL/m
+    kablo: [[2.5, 45.16], [4, 71.19], [6, 106.46], [10, 187.08], [16, 294.94], [25, 463.48], [35, 647.20], [50, 920.07], [70, 1299], [95, 1711], [120, 2136]]
+      .map(([s, f]) => ({ kod: `Öznur H07V-K 1×${String(s).replace(".", ",")} mm²`, deger: s, fiyat: f, pb: "TL", kaynak: "oznur" }))
+  }
+};
+if (typeof module !== "undefined") module.exports = KATALOG;
+
+</script>
+<script>
+/* =====================================================================
+   MOTOR — hesap çekirdeği (arayüzden bağımsız, saf fonksiyonlar)
+   ---------------------------------------------------------------------
+   Akış (Proje raporu Şekil 12):
+     Girdi → Hesap → Kademe → Harmonik → Malzeme → Çıktı
+   Python sürümündeki (hesap.py, kademe.py, harmonik.py, malzeme.py)
+   bağıntıların aynısıdır; test_motor.js ile doğrulanır.
+   ===================================================================== */
+const MOTOR = (() => {
+  const KOK3 = Math.sqrt(3);
+
+  // ---------------------------------------------------------- 1) HESAP
+  /** tanφ = √(1 − cos²φ) / cosφ */
+  const tanFi = c => Math.sqrt(1 - c * c) / c;
+  /** Qc = P·(tanφ1 − tanφ2)  [kvar]  (Rapor 2.2) */
+  const kondansatorGucu = (p, c1, c2) => (c1 >= c2 ? 0 : p * (tanFi(c1) - tanFi(c2)));
+  /** I = 1000·S / (√3·U)  [A] */
+  const hatAkimi = (s, u) => (1000 * s) / (KOK3 * u);
+  /** Faz başına kapasite [µF]: üçgen Q = 3·U²·ω·C, yıldız Q = U²·ω·C → QΔ = 3·QY */
+  const kapasiteUF = (qc, u, f, ucgen) => (qc * 1000) / ((ucgen ? 3 : 1) * u * u * 2 * Math.PI * f) * 1e6;
+
+  function durum(ad, p, cosfi, u, hedef) {
+    const q = p * tanFi(cosfi), s = Math.hypot(p, q);
+    const qc = kondansatorGucu(p, cosfi, hedef);
+    const s2 = p / Math.max(cosfi, hedef);
+    return { ad, p, q, s, cosfi, akim: hatAkimi(s, u), qc, s2, akim2: hatAkimi(s2, u) };
+  }
+
+  function hesapla(g) {
+    const durumlar = [durum("Maksimum yük", g.pMax, g.cosMax, g.u, g.hedef), durum("Minimum yük", g.pMin, g.cosMin, g.u, g.hedef)];
+    const maks = durumlar.reduce((a, b) => (b.qc > a.qc ? b : a));
+    const minimum = durumlar.reduce((a, b) => (b.qc < a.qc ? b : a));
+    const uyarilar = [];
+    const sinir = g.trafo > 50 ? 0.2 : 0.33;
+    if (tanFi(g.hedef) > sinir)
+      uyarilar.push(`Hedef cosφ ${tr(g.hedef, 2)} ile Q/P ≈ %${tr(100 * tanFi(g.hedef), 0)} olur; EPDK endüktif sınırı %${sinir * 100}. Hedef en az ${tr(1 / Math.sqrt(1 + sinir * sinir), 3)} olmalı.`);
+    if (g.hedef >= 0.995) uyarilar.push("Hedef 1,00'a çok yakın; tasarım hafif endüktif kalmalı.");
+    if (g.gh > 0) uyarilar.push("Doğrusal olmayan yük var: kondansatör harmonikleri gidermez, harmonik değerlendirmesine bakınız.");
+    return { durumlar, maks, minimum, qc: maks.qc,
+      kapD: kapasiteUF(maks.qc, g.u, 50, true), kapY: kapasiteUF(maks.qc, g.u, 50, false), uyarilar };
+  }
+
+  // ---------------------------------------------------------- 2) KADEME
+  const STANDART = [2.5, 5, 7.5, 10, 12.5, 15, 20, 25, 30, 40, 50, 60, 75, 100];
+  const oranlar = (s, n) => (s === "1:1:1" ? Array(n).fill(1) : s === "1:2:2" ? [1, ...Array(n - 1).fill(2)] : [1, 2, ...Array(n - 2).fill(4)]);
+
+  /** Kurallara uyan dizileri üretir; Puan = %fazlalık + 3·n + %çözünürlük (küçük iyi) */
+  function adaylar(qcMaks, qcMin, qYukMin, maxKademe, minKurali = true, ustOran = 1.25) {
+    const sonuc = [];
+    for (const q1 of STANDART) {
+      if (minKurali && qcMin > 0 && q1 > qcMin) continue;
+      if (q1 > qYukMin) continue;
+      for (const sir of ["1:1:1", "1:2:2", "1:2:4"]) {
+        for (let n = 3; n <= maxKademe; n++) {
+          const k = oranlar(sir, n).map(r => q1 * r);
+          if (k.some(x => !STANDART.includes(x))) break;
+          const t = k.reduce((a, b) => a + b, 0);
+          if (t < qcMaks) continue;
+          if (t > ustOran * qcMaks) break;
+          sonuc.push({ siralama: sir, kademeler: k, toplam: t, q1, puan: (100 * (t - qcMaks)) / qcMaks + 3 * n + (100 * q1) / qcMaks });
+          break;
+        }
+      }
+    }
+    return sonuc.sort((a, b) => a.puan - b.puan);
+  }
+  const metin = k => Object.entries(k.reduce((m, x) => ((m[x] = (m[x] || 0) + 1), m), {}))
+    .sort((a, b) => a[0] - b[0]).map(([q, n]) => `${n}×${tr(+q)}`).join(" + ") + " kvar";
+
+  /** Röle hedefi aşmadan en büyük kademeden başlayarak devreye alır */
+  function kademeSec(kademeler, hedef) {
+    const secilen = []; let t = 0;
+    for (const k of [...kademeler].sort((a, b) => b - a)) if (t + k <= hedef + 1e-9) { secilen.push(k); t += k; }
+    return { secilen, toplam: t };
+  }
+  function durumKademe(d, kademeler, trafo) {
+    const { secilen, toplam } = kademeSec(kademeler, d.qc);
+    const q2 = d.q - toplam, s2 = Math.hypot(d.p, q2), oran = (100 * q2) / d.p;
+    const uygun = trafo > 50 ? oran >= -15 && oran <= 20 : oran >= -20 && oran <= 33;
+    return { ad: d.ad, ihtiyac: d.qc, devrede: toplam, secilen, kalan: d.qc - toplam,
+      cosfi2: s2 ? d.p / s2 : 1, oran, uygun, tekli: secilen.length, grup: Math.ceil(secilen.length / 3) };
+  }
+
+  // ---------------------------------------------------------- 3) HARMONİK
+  const BASKIN = [3, 5, 7, 11, 13];
+  function harmonik(g, qToplam, devrede) {
+    const ac = [];
+    const ghSn = g.trafo ? (100 * g.gh) / g.trafo : 0;
+    const isc = g.isc > 0 ? g.isc : g.trafo / (KOK3 * (g.u / 1000) * (g.uk / 100)) / 1000;   // kA
+    const ssc = KOK3 * g.u * isc;                                                            // kVA
+    const hList = [qToplam, ...devrede.filter(q => q > 0)].map(q => Math.sqrt(ssc / q));
+    let yakin = 0;
+    for (const hr of hList) for (const h of BASKIN) if (!yakin && Math.abs(hr - h) <= 0.1 * h) yakin = h;
+    let cozum = ghSn <= 15 ? "Standart" : ghSn <= 25 ? "Güçlendirilmiş" : ghSn <= 50 ? "Detuned" : "Filtre";
+    ac.push(`Gh/Sn = ${tr(g.gh, 0)} / ${tr(g.trafo, 0)} = %${tr(ghSn, 1)} → ön karar: ${cozum}.`);
+    if ((cozum === "Standart" || cozum === "Güçlendirilmiş") && (g.thdu > 5 || g.thdi > 20)) {
+      cozum = "Detuned"; ac.push(`THDu %${tr(g.thdu)}, THDi %${tr(g.thdi)} yüksek → detuned.`);
+    }
+    ac.push(`Isc ≈ ${tr(isc, 1)} kA, Ssc ≈ ${tr(ssc / 1000, 1)} MVA; h_r = √(Ssc/Qc) = ${hList.map(h => tr(h, 2)).join(" / ")}.`);
+    if (yakin && (cozum === "Standart" || cozum === "Güçlendirilmiş")) { cozum = "Detuned"; ac.push(`h_r ${yakin}. harmoniğe yakın: paralel rezonans riski → detuned.`); }
+    const p = cozum === "Detuned" || cozum === "Filtre" ? (g.ucuncu ? 14 : 7) : 0;
+    const fr = p ? 50 / Math.sqrt(p / 100) : 0;
+    const uc = g.u / (1 - p / 100);
+    const pay = cozum === "Standart" ? 1.05 : 1.1;
+    if (p) ac.push(`p = %${p} → fr = 50/√${tr(p / 100, 2)} ≈ ${tr(fr, 0)} Hz.`);
+    ac.push(`Kondansatör uç gerilimi U/(1−p) ≈ ${tr(uc, 0)} V; payla en az ${tr(uc * pay, 0)} V anma gerilimi gerekir.`);
+    if (cozum === "Filtre") ac.push("Doğrusal olmayan yük çok yüksek: filtre etüdü gerekir; liste detuned banka olarak verilmiştir.");
+    return { ghSn, isc, ssc, hList, yakin, cozum, p, fr, uc, umin: uc * pay, ac };
+  }
+  /** Şebekede Qef vermesi için anma gerilimi Uan olan kondansatörün plaka gücü */
+  const plaka = (qef, u, uan, p) => qef * (1 - p / 100) * (uan / u) ** 2;
+
+  // ---------------------------------------------------------- 4) MALZEME
+  const KABLO_AKIM = [[2.5, 24], [4, 32], [6, 41], [10, 57], [16, 76], [25, 101], [35, 125], [50, 151], [70, 192], [95, 232], [120, 269]];
+  const ustSec = (liste, deger, tol = 1) => liste.slice().sort((a, b) => a.deger - b.deger).find(x => x.deger >= deger * tol - 1e-9);
+
+  /** Bir kademenin plaka gücünü en fazla 3 üniteyle karşılar.
+      Önce toplamı gerekli gücün %95–110'u arasında (IEC 60831 kapasite toleransı −%5/+%10) kalan en ucuz kombinasyon,
+      yoksa gerekli güce en yakın (üstteki) kombinasyon seçilir. */
+  function kondansatorKombin(liste, qp, tl) {
+    const L = liste.slice().sort((a, b) => a.deger - b.deger), ad = [];
+    const dene = (bas, secim) => {
+      if (secim.length) ad.push(secim.slice());
+      if (secim.length === 3) return;
+      for (let i = bas; i < L.length; i++) { secim.push(L[i]); dene(i, secim); secim.pop(); }
+    };
+    dene(0, []);
+    const bilgi = ad.map(u => ({ uniteler: u, toplam: u.reduce((t, x) => t + x.deger, 0), fiyat: u.reduce((t, x) => t + tl(x), 0) }));
+    const bantta = bilgi.filter(b => b.toplam >= 0.95 * qp && b.toplam <= 1.1 * qp).sort((a, b) => a.fiyat - b.fiyat);
+    if (bantta.length) return bantta[0];
+    const ustte = bilgi.filter(b => b.toplam >= 0.97 * qp).sort((a, b) => a.toplam - b.toplam || a.fiyat - b.fiyat);
+    return ustte[0] || bilgi.sort((a, b) => b.toplam - a.toplam)[0];
+  }
+
+  function malzeme(g, s, K) {
+    const M = K.MARKALAR[g.marka], E = K.MARKALAR.ENTES, O = K.ORTAK, hr = s.harmonik;
+    const tl = it => (it.fiyat == null ? null : it.fiyat * (it.pb === "TL" ? 1 : g.kur[it.pb]) * (it.guncelle ? K.entesTLKatsayi : 1));
+    const satirlar = [], detay = [];
+    const ekle = (grup, it, marka, adet, tanim, not = "") => satirlar.push({ grup, marka, kod: it ? it.kod : "—", tanim, adet,
+      liste: it ? tl(it) : null, pb: it ? it.pb : "", orj: it ? it.fiyat : null, kaynak: it ? it.kaynak : "", guncelle: !!(it && it.guncelle), not });
+    const kaynakli = (kat, markaObj, ...arg) => {           // markada yoksa ENTES'e düş
+      const it = markaObj[kat] && ustSec(markaObj[kat], ...arg);
+      if (it) return { it, marka: markaObj.ad, yedek: false };
+      const y = E[kat] && ustSec(E[kat], ...arg);
+      return { it: y, marka: "ENTES", yedek: true };
+    };
+
+    // Röle ve akım trafosu
+    const n = s.secilen.kademeler.length;
+    const r = kaynakli("role", M, n);
+    const role = r.it;
+    const iMaks = Math.max(...s.hesap.durumlar.map(d => d.akim));
+    const ct = ustSec(E.ct, 1.2 * iMaks);
+    const ctOran = ct ? ct.deger : null;
+    const ck = ctOran ? hatAkimi(s.secilen.q1, g.u) / (ctOran / 5) : null;
+    ekle("Kontrol", role, r.marka, 1, `${role ? role.ad : "Röle"}${r.yedek ? " (markada uygun çıkış yok)" : ""}`);
+    ekle("Ölçü", ct, "ENTES", role ? role.ct : 1, ct ? `Akım trafosu ${ctOran}/5 A, kl. 1` : "Akım trafosu > 1500/5 A — teklif alınmalı",
+      ct ? `Imax ${tr(iMaks, 0)} A × 1,2 = ${tr(1.2 * iMaks, 0)} A` : "");
+
+    // Kondansatör anma gerilimi sınıfı (markanın listesinde)
+    const sinif = kond => Object.keys(kond || {}).map(Number).sort((a, b) => a - b).find(v => v >= hr.umin - 1e-9);
+    let kondMarka = M, un = sinif(M.kondansator);
+    if (!un) { kondMarka = E; un = sinif(E.kondansator); }
+
+    // Kademeler
+    const gruplar = {};
+    for (const q of s.secilen.kademeler) gruplar[q] = (gruplar[q] || 0) + 1;
+    for (const [qs, adet] of Object.entries(gruplar).sort((a, b) => a[0] - b[0])) {
+      const q = +qs, ic = hatAkimi(q, g.u), id = 1.43 * ic, qp = plaka(q, g.u, un, hr.p);
+      const kb_ = kondansatorKombin(kondMarka.kondansator[un], qp, tl);
+      const qGercek = (kb_.toplam * (g.u / un) ** 2) / (1 - hr.p / 100);
+      const sayac = {};
+      for (const u of kb_.uniteler) sayac[u.kod] = { u, n: (sayac[u.kod] ? sayac[u.kod].n : 0) + 1 };
+      Object.values(sayac).forEach(({ u, n }, i) => ekle(`Kademe ${tr(q)} kvar`, u, kondMarka.ad, adet * n,
+        `Kondansatör ${tr(u.deger)} kvar @ ${un} V${hr.p ? ", reaktörlü kademe için" : ""}`,
+        i ? "" : `Gerekli plaka ${tr(qp, 1)} kvar → ${kb_.uniteler.map(x => tr(x.deger)).join(" + ")} kvar; şebekede ≈ ${tr(qGercek, 1)} kvar`));
+      const kt = kaynakli("kontaktor", M, q);
+      ekle(`Kademe ${tr(q)} kvar`, kt.it, kt.marka, adet, `Kondansatör kontaktörü AC-6b, ${kt.it ? tr(kt.it.deger) : "?"} kvar @ 400 V`);
+      if (hr.p === 7) {
+        const rk = kaynakli("reaktor7", M, q, 0.98);
+        ekle(`Kademe ${tr(q)} kvar`, rk.it, rk.marka, adet, `Detuned reaktör p = %7, 189 Hz, ${rk.it ? tr(rk.it.deger) : "?"} kvar`);
+      } else if (hr.p === 14) {
+        ekle(`Kademe ${tr(q)} kvar`, null, "ENTES / EKON", adet, `Detuned reaktör p = %14, 134 Hz, ${tr(q)} kvar`, "Listede fiyat yok — teklif alınmalı");
+      }
+      const sg = ustSec(E.sigorta, 1.6 * ic) || E.sigorta[E.sigorta.length - 1];
+      ekle(`Kademe ${tr(q)} kvar`, sg, "ENTES", 3 * adet, `NH bıçaklı sigorta gG ${sg.deger} A`, `1,6 × Ic = ${tr(1.6 * ic, 1)} A`);
+      const ay = ustSec(E.ayirici, sg.deger);
+      ekle(`Kademe ${tr(q)} kvar`, ay, "ENTES", adet, ay.ad);
+      const kesit = (KABLO_AKIM.find(([, a]) => a >= id) || KABLO_AKIM[KABLO_AKIM.length - 1])[0];
+      const kb = O.kablo.find(x => x.deger === kesit);
+      ekle(`Kademe ${tr(q)} kvar`, kb, "Öznur", 9 * adet, `Bağlantı kablosu H07V-K ${tr(kesit)} mm² (m)`, `Id = 1,43·Ic = ${tr(id, 1)} A`);
+      detay.push({ q, adet, ic, id, qp, qGercek, un, sigorta: sg.deger, kontaktor: kt.it ? kt.it.deger : null, kesit });
+    }
+
+    // Ana şalter, pano, havalandırma
+    const icT = hatAkimi(s.secilen.toplam, g.u);
+    const sl = ustSec(O.salter, 1.43 * icT);
+    ekle("Pano", sl, "Schneider Electric", 1, sl ? sl.ad : "Ana şalter > 630 A — açık tip şalter teklifi alınmalı",
+      `Toplam Ic = ${tr(icT, 0)} A; 1,43·Ic = ${tr(1.43 * icT, 0)} A`);
+    const kucuk = s.secilen.toplam <= 60 && !hr.p;
+    const panoAdet = kucuk ? 1 : Math.ceil(s.secilen.toplam / (hr.p ? 200 : 400));
+    const pn = O.pano[kucuk ? 0 : 1];
+    ekle("Pano", pn, "Sac pano (rayiç)", panoAdet, pn.ad, hr.p ? "Reaktörlü bankada ~200 kvar/hücre kabulü" : "Standart bankada ~400 kvar/hücre kabulü");
+    if (hr.p || s.secilen.toplam >= 100) {
+      ekle("Pano", O.fan, "Schneider Electric", panoAdet, O.fan.ad);
+      ekle("Pano", O.termostat, "Tempa", panoAdet, O.termostat.ad);
+    }
+    return { satirlar, detay, role, ctOran, ck, un, kondMarka: kondMarka.ad, icT, panoAdet };
+  }
+
+  // ---------------------------------------------------------- AKIŞ
+  function calistir(g, K, secim = 0) {
+    const h = hesapla(g);
+    if (h.qc <= 0) throw new Error("Güç katsayısı zaten hedefin üzerinde; kompanzasyon gerekmiyor.");
+    let a = adaylar(h.qc, h.minimum.qc, h.minimum.q, g.maxKademe);
+    if (!a.length) {
+      a = adaylar(h.qc, h.minimum.qc, h.minimum.q, g.maxKademe, false);
+      if (a.length) h.uyarilar.push("Minimum yükteki ihtiyaç küçük; ilk kademe bu ihtiyaçtan büyük seçildi, hafif yükte kompanzasyon eksik kalabilir.");
+    }
+    if (!a.length) a = adaylar(h.qc, h.minimum.qc, h.minimum.q, g.maxKademe, false, 1.5);
+    if (!a.length) throw new Error(h.qc < 2.5 ? "Gereken güç 2,5 kvar'dan küçük; sabit küçük bir kondansatör yeterli."
+      : `Tek panoyla ${g.maxKademe} kademede ${tr(h.qc, 0)} kvar karşılanamıyor; birden fazla pano veya daha çok çıkışlı röle gerekir.`);
+    const secilen = a[Math.min(secim, a.length - 1)];
+    const durumlar = h.durumlar.map(d => durumKademe(d, secilen.kademeler, g.trafo));
+    const s = { girdi: g, hesap: h, adaylar: a, secilen, durumlar };
+    s.harmonik = harmonik(g, secilen.toplam, durumlar.map(d => d.devrede));
+    s.malzeme = malzeme(g, s, K);
+    const liste = s.malzeme.satirlar.reduce((t, r) => t + (r.liste || 0) * r.adet, 0);
+    s.toplam = { liste, net: liste * (1 - g.iskonto / 100), kdv: K.kdv };
+    s.toplam.kdvli = s.toplam.net * (1 + K.kdv / 100);
+    return s;
+  }
+
+  function tr(x, d) {
+    if (x == null || !isFinite(x)) return "—";
+    return (d == null ? +(+x).toFixed(3) : +x).toLocaleString("tr-TR", d == null ? { maximumFractionDigits: 3 } : { minimumFractionDigits: d, maximumFractionDigits: d });
+  }
+
+  return { tanFi, kondansatorGucu, hatAkimi, kapasiteUF, hesapla, adaylar, oranlar, kademeSec, durumKademe, harmonik, plaka, malzeme, calistir, metin, tr, STANDART };
+})();
+if (typeof module !== "undefined") module.exports = MOTOR;
+
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+/* =====================================================================
+   ARAYÜZ — formu okur, MOTOR'u çalıştırır, sonucu ve Excel'i üretir
+   ===================================================================== */
+{
+  const $ = id => document.getElementById(id);
+  const T = MOTOR.tr;
+  const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const ALANLAR = ["u", "trafo", "uk", "hedef", "pMax", "cosMax", "pMin", "cosMin", "gh", "thdu", "thdi", "eur", "usd", "iskonto"];
+  const ORNEK = { u: 400, trafo: 1000, uk: 6, hedef: 0.95, pMax: 400, cosMax: 0.75, pMin: 280, cosMin: 0.75, gh: 60, thdu: 2, thdi: 10,
+    eur: KATALOG.kur.EUR, usd: KATALOG.kur.USD, iskonto: 0, marka: "ENTES", maxKademe: "12", ucuncu: false };
+  let secim = 0, sonuc = null, indir = null;
+
+  // Claude içinde açıldığında dosya indirme yetkisi (yoksa tarayıcının normal indirmesi kullanılır)
+  try { if (window.claude && claude.use) claude.use("downloads").then(d => { indir = d; }, () => {}); } catch (e) {}
+
+  function oku() {
+    const g = {};
+    for (const k of ALANLAR) g[k] = parseFloat(String($(k).value).replace(",", "."));
+    g.marka = $("marka").value; g.maxKademe = +$("maxKademe").value; g.ucuncu = $("ucuncu").checked;
+    g.isc = 0; g.kur = { EUR: g.eur, USD: g.usd };
+    const hata = [];
+    if (!(g.u >= 100 && g.u <= 1000)) hata.push("Şebeke gerilimi 100–1000 V arasında olmalı.");
+    if (!(g.trafo > 0)) hata.push("Trafo gücünü girin.");
+    if (!(g.uk > 0)) hata.push("Trafo uk değerini girin.");
+    if (!(g.pMax > 0) || !(g.pMin > 0)) hata.push("En yüksek ve en düşük yük gücünü girin.");
+    for (const [k, ad] of [["cosMax", "En yüksek yükteki cosφ"], ["cosMin", "En düşük yükteki cosφ"]])
+      if (!(g[k] >= 0.3 && g[k] <= 1)) hata.push(`${ad} 0,30–1,00 arasında olmalı.`);
+    if (!(g.hedef >= 0.8 && g.hedef <= 1)) hata.push("Hedef cosφ 0,80–1,00 arasında olmalı.");
+    for (const k of ["gh", "thdu", "thdi", "iskonto"]) if (!(g[k] >= 0)) g[k] = 0;
+    if (!(g.eur > 0) || !(g.usd > 0)) hata.push("Döviz kurlarını girin.");
+    return { g, hata };
+  }
+
+  function hesapla() {
+    const { g, hata } = oku();
+    try { localStorage.setItem("kmp-girdi-2", JSON.stringify({ ...g, kur: undefined })); } catch (e) {}
+    if (hata.length) return hataGoster(hata.join(" "));
+    try { sonuc = MOTOR.calistir(g, KATALOG, secim); } catch (e) { return hataGoster(e.message); }
+    ciz(sonuc);
+  }
+
+  function hataGoster(m) {
+    sonuc = null;
+    $("rQc").textContent = "—"; $("rQcAlt").textContent = "Gerekli kondansatör gücü";
+    $("rPano").innerHTML = `<div class="hata">${esc(m)}</div>`;
+    for (const id of ["rRakam", "rUyari", "hHarm"]) $(id).innerHTML = "";
+    $("mTablo").tBodies[0].innerHTML = ""; $("mTablo").tFoot.innerHTML = ""; $("hTablo").tBodies[0].innerHTML = "";
+  }
+
+  function ciz(s) {
+    const h = s.hesap, hr = s.harmonik, m = s.malzeme, g = s.girdi;
+    $("rQc").innerHTML = `${T(h.qc, 1)}<small>kvar</small>`;
+    $("rQcAlt").textContent = `En yüksek yükte ${T(h.maks.p, 0)} kW ve cosφ ${T(h.maks.cosfi, 3)} iken hedef ${T(g.hedef, 2)} için gereken güç. Banka ${T(s.secilen.toplam)} kvar olarak kurulur.`;
+    // Kademe dizisi seçimi
+    $("rDizi").innerHTML = `<label for="dizi">Kademe dizisi </label><select id="dizi" style="width:auto;height:36px;text-align:left">${s.adaylar.slice(0, 6)
+      .map((a, i) => `<option value="${i}" ${i === secim ? "selected" : ""}>${esc(MOTOR.metin(a.kademeler))} · ${a.siralama}</option>`).join("")}</select>`;
+    $("dizi").onchange = e => { secim = +e.target.value; hesapla(); };
+    // Pano resmi: her kademe bir blok, genişliği kvar ile orantılı
+    $("rPano").innerHTML = s.durumlar.map(d => {
+      const kalan = [...d.secilen];
+      const kutu = s.secilen.kademeler.map((q, i) => {
+        const j = kalan.indexOf(q), on = j >= 0; if (on) kalan.splice(j, 1);
+        return `<div class="kd ${on ? "on" : ""}" style="--w:${q}" title="K${i + 1}: ${T(q)} kvar">${T(q)}</div>`;
+      }).join("");
+      return `<div class="sira"><b>${d.ad}<span>${T(d.devrede)} / ${T(d.ihtiyac, 1)} kvar</span></b><div class="kutular">${kutu}</div></div>`;
+    }).join("");
+    const cozumAd = { Standart: "Standart banka", "Güçlendirilmiş": "Güçlendirilmiş kondansatör", Detuned: `Reaktörlü (detuned) p = %${hr.p}`, Filtre: "Filtre etüdü gerekli" }[hr.cozum];
+    const rak = [
+      ["Röle", `${m.role ? esc(m.role.kod) : "—"}`],
+      ["Akım trafosu · C/k", m.ctOran ? `${m.ctOran}/5 A · ${T(m.ck, 3)} A` : "> 1500/5 A"],
+      ["Harmonik çözüm", cozumAd],
+      ["Kondansatör gerilimi", `${m.un} V (${esc(m.kondMarka)})`],
+      ["cosφ sonrası", s.durumlar.map(d => T(d.cosfi2, 3)).join(" / ")],
+      ["Ana şalter", `${T(1.43 * m.icT, 0)} A üzeri`],
+      ["Toplam, KDV hariç", `${T(s.toplam.net, 0)} TL`],
+      [`KDV dahil (%${s.toplam.kdv})`, `${T(s.toplam.kdvli, 0)} TL`]
+    ];
+    $("rRakam").innerHTML = rak.map(([a, b]) => `<div><dt>${a}</dt><dd class="num">${b}</dd></div>`).join("");
+    $("rUyari").innerHTML = h.uyarilar.concat(s.durumlar.filter(d => !d.uygun).map(d => `${d.ad}: Q/P = %${T(d.oran, 1)}, EPDK sınırı dışında.`))
+      .map(u => `<li>${esc(u)}</li>`).join("");
+    malzemeCiz(s); adimCiz(s);
+  }
+
+  function malzemeCiz(s) {
+    const isk = s.girdi.iskonto / 100;
+    let grup = "", html = "";
+    for (const r of s.malzeme.satirlar) {
+      if (r.grup !== grup) { grup = r.grup; html += `<tr class="grp"><td colspan="5">${esc(grup)}</td></tr>`; }
+      const net = r.liste == null ? null : r.liste * (1 - isk);
+      html += `<tr><td data-l="Malzeme">${esc(r.tanim)}<span class="kod">${esc(r.kod)}${r.not ? " · " + esc(r.not) : ""}</span></td>
+        <td data-l="Marka">${esc(r.marka)}</td><td data-l="Adet" class="r num">${r.adet}</td>
+        <td data-l="Birim fiyat" class="r num">${net == null ? "teklif" : T(net, 2)}</td><td data-l="Tutar" class="r num">${net == null ? "—" : T(net * r.adet, 2)}</td></tr>`;
+    }
+    $("mTablo").tBodies[0].innerHTML = html;
+    const t = s.toplam;
+    $("mTablo").tFoot.innerHTML = `${isk ? `<tr><td colspan="4">Liste toplamı</td><td class="r num">${T(t.liste, 2)}</td></tr><tr><td colspan="4">İskonto %${T(isk * 100, 0)}</td><td class="r num">−${T(t.liste - t.net, 2)}</td></tr>` : ""}
+      <tr><td colspan="4">Toplam, KDV hariç</td><td class="r num">${T(t.net, 2)}</td></tr>
+      <tr><td colspan="4">KDV %${t.kdv}</td><td class="r num">${T(t.kdvli - t.net, 2)}</td></tr>
+      <tr><td colspan="4">Genel toplam (TL)</td><td class="r num">${T(t.kdvli, 2)}</td></tr>`;
+    $("mLead").textContent = `${KATALOG.MARKALAR[s.girdi.marka].aciklama} Fiyatlar liste fiyatıdır, KDV hariç; döviz kalemleri girilen kurla TL'ye çevrildi.`;
+  }
+
+  function adimCiz(s) {
+    const [a, b] = s.hesap.durumlar, [da, db] = s.durumlar, tf = MOTOR.tanFi;
+    const satir = [
+      ["Aktif güç P", "ölçüm", `${T(a.p, 1)} kW`, `${T(b.p, 1)} kW`],
+      ["Reaktif güç Q", "Q = P·tanφ1", `${T(a.q, 1)} kvar`, `${T(b.q, 1)} kvar`],
+      ["Görünür güç S", "S = √(P² + Q²)", `${T(a.s, 1)} kVA`, `${T(b.s, 1)} kVA`],
+      ["Hat akımı I", "I = 1000·S / (√3·U)", `${T(a.akim, 0)} A`, `${T(b.akim, 0)} A`],
+      ["Gerekli güç Qc", `Qc = P·(tanφ1 − tanφ2), tanφ2 = ${T(tf(s.girdi.hedef), 3)}`, `${T(a.qc, 1)} kvar`, `${T(b.qc, 1)} kvar`],
+      ["Devredeki kademeler", "hedefi aşmadan en büyükten", `${T(da.devrede)} kvar`, `${T(db.devrede)} kvar`],
+      ["Karşılanamayan", "Qc − devrede (< en küçük kademe)", `${T(da.kalan, 1)} kvar`, `${T(db.kalan, 1)} kvar`],
+      ["Sonraki cosφ", "P / √(P² + (Q − Qdevrede)²)", T(da.cosfi2, 3), T(db.cosfi2, 3)],
+      ["Reaktif oran", "Q/P ≤ %20 (EPDK, 50 kVA üstü)", `%${T(da.oran, 1)}`, `%${T(db.oran, 1)}`],
+      ["Sonraki akım", "I2 = 1000·P / (√3·U·cosφ2)", `${T(a.akim2, 0)} A`, `${T(b.akim2, 0)} A`]
+    ];
+    $("hTablo").tBodies[0].innerHTML = satir.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td class="r num">${r[2]}</td><td class="r num">${r[3]}</td></tr>`).join("") +
+      `<tr><td>Faz başına kapasite</td><td>QΔ = 3·U²·ω·C (üçgen) — yıldızda 3 katı C gerekir</td><td class="r num" colspan="2">${T(s.hesap.kapD, 0)} µF (Δ) · ${T(s.hesap.kapY, 0)} µF (Y)</td></tr>
+       <tr><td>Kondansatör akımı</td><td>Ic = 1000·Qc / (√3·U); tasarım Id = 1,43·Ic</td><td class="r num" colspan="2">${s.malzeme.detay.map(d => `${T(d.q)} kvar: ${T(d.ic, 1)} A → ${T(d.id, 1)} A`).join(" · ")}</td></tr>`;
+    $("hHarm").innerHTML = s.harmonik.ac.map(x => `<li>${esc(x)}</li>`).join("");
+  }
+
+  // ---------------------------------------------------------- Excel
+  function excel(s) {
+    const g = s.girdi, wb = XLSX.utils.book_new(), tarih = new Date().toLocaleDateString("tr-TR");
+    const bas = [["Kompanzasyon Panosu Malzeme ve Fiyat Listesi"], [`Tarih: ${tarih} · Marka: ${KATALOG.MARKALAR[g.marka].ad} · Euro: ${g.eur} TL · Dolar: ${g.usd} TL · Fiyatlar KDV hariç liste fiyatıdır`],
+      [`Banka: ${MOTOR.metin(s.secilen.kademeler)} = ${s.secilen.toplam} kvar, ${s.harmonik.cozum}${s.harmonik.p ? " p=%" + s.harmonik.p : ""}`], [],
+      ["Sıra", "Grup", "Marka", "Ürün kodu", "Açıklama", "Adet", "Liste birim fiyat (TL)", "İskonto (%)", "Net birim fiyat (TL)", "Tutar (TL)", "Orijinal fiyat", "Para birimi", "Kaynak", "Not"]];
+    const r0 = bas.length + 1;   // ilk veri satırı (1 tabanlı)
+    s.malzeme.satirlar.forEach((r, i) => bas.push([i + 1, r.grup, r.marka, r.kod, r.tanim, r.adet, r.liste == null ? "" : +r.liste.toFixed(2), g.iskonto, null, null,
+      r.orj ?? "", r.pb + (r.guncelle ? " ×" + KATALOG.entesTLKatsayi : ""), r.kaynak ? KATALOG.KAYNAKLAR[r.kaynak].ad : "", r.not || (r.liste == null ? "Teklif alınmalı" : "")]));
+    const rN = bas.length;
+    bas.push([], ["", "", "", "", "", "", "", "", "Ara toplam (KDV hariç)", null], ["", "", "", "", "", "", "", "", "KDV oranı (%)", KATALOG.kdv],
+      ["", "", "", "", "", "", "", "", "KDV tutarı", null], ["", "", "", "", "", "", "", "", "Genel toplam (TL)", null]);
+    const ws = XLSX.utils.aoa_to_sheet(bas);
+    const para = "#,##0.00";
+    let ara = 0;
+    for (let r = r0; r <= rN; r++) {               // değerler de yazılır: formülü hesaplamayan görüntüleyicilerde de görünür
+      const sat = s.malzeme.satirlar[r - r0], net = sat.liste == null ? 0 : sat.liste * (1 - g.iskonto / 100);
+      ara += net * sat.adet;
+      ws[`I${r}`] = { t: "n", f: `IF(G${r}="","",G${r}*(1-H${r}/100))`, v: net, z: para };
+      ws[`J${r}`] = { t: "n", f: `IF(G${r}="",0,F${r}*I${r})`, v: net * sat.adet, z: para };
+      if (ws[`G${r}`]) ws[`G${r}`].z = para;
+    }
+    const a = rN + 2;
+    ws[`J${a}`] = { t: "n", f: `SUM(J${r0}:J${rN})`, v: ara, z: para };
+    ws[`J${a + 2}`] = { t: "n", f: `J${a}*J${a + 1}/100`, v: ara * KATALOG.kdv / 100, z: para };
+    ws[`J${a + 3}`] = { t: "n", f: `J${a}+J${a + 2}`, v: ara * (1 + KATALOG.kdv / 100), z: para };
+    ws["!cols"] = [6, 18, 16, 30, 52, 7, 14, 10, 14, 16, 12, 10, 44, 40].map(w => ({ wch: w }));
+    ws["!merges"] = [0, 1, 2].map(r => ({ s: { r, c: 0 }, e: { r, c: 13 } }));
+    XLSX.utils.book_append_sheet(wb, ws, "Malzeme Listesi");
+
+    const h = s.hesap, hr = s.harmonik, m = s.malzeme;
+    const oz = [["Girdi", "Değer", "Birim"], ["Şebeke gerilimi", g.u, "V"], ["Trafo gücü", g.trafo, "kVA"], ["Trafo uk", g.uk, "%"], ["Hedef cosφ", g.hedef, ""],
+      ["En yüksek yük", g.pMax, "kW"], ["cosφ (en yüksek yük)", g.cosMax, ""], ["En düşük yük", g.pMin, "kW"], ["cosφ (en düşük yük)", g.cosMin, ""],
+      ["Doğrusal olmayan yük", g.gh, "kW"], ["THDu", g.thdu, "%"], ["THDi", g.thdi, "%"], [],
+      ["Sonuç", "Değer", "Birim"], ["Gerekli kondansatör gücü Qc", +h.qc.toFixed(1), "kvar"], ["Kademe dizisi", MOTOR.metin(s.secilen.kademeler), s.secilen.siralama],
+      ["Banka toplam gücü", s.secilen.toplam, "kvar"], ["Harmonik çözüm", hr.cozum + (hr.p ? ` (p=%${hr.p}, ${Math.round(hr.fr)} Hz)` : ""), ""],
+      ["Gh/Sn", +hr.ghSn.toFixed(1), "%"], ["Kısa devre akımı Isc", +hr.isc.toFixed(1), "kA"], ["Rezonans mertebesi (tam banka)", +hr.hList[0].toFixed(2), ""],
+      ["Kondansatör anma gerilimi", m.un, "V"], ["Röle", m.role ? m.role.kod : "", ""], ["Akım trafosu", m.ctOran ? `${m.ctOran}/5` : "teklif", "A"],
+      ["C/k ayarı", m.ck ? +m.ck.toFixed(3) : "", "A"], ...s.durumlar.map(d => [`cosφ sonrası (${d.ad})`, +d.cosfi2.toFixed(3), `Q/P %${d.oran.toFixed(1)}`])];
+    const w2 = XLSX.utils.aoa_to_sheet(oz); w2["!cols"] = [{ wch: 34 }, { wch: 28 }, { wch: 14 }];
+    XLSX.utils.book_append_sheet(wb, w2, "Hesap Özeti");
+
+    const kd = [["Kademe (kvar)", "Adet", "Ic (A)", "Id = 1,43·Ic (A)", "Plaka gücü (kvar)", "Şebekede (kvar)", "Anma gerilimi (V)", "Sigorta (A)", "Kontaktör (kvar)", "Kablo (mm²)"],
+      ...m.detay.map(d => [d.q, d.adet, +d.ic.toFixed(1), +d.id.toFixed(1), +d.qp.toFixed(1), +d.qGercek.toFixed(1), d.un, d.sigorta, d.kontaktor, d.kesit])];
+    const w3 = XLSX.utils.aoa_to_sheet(kd); w3["!cols"] = kd[0].map(() => ({ wch: 16 }));
+    XLSX.utils.book_append_sheet(wb, w3, "Kademeler");
+
+    const ky = [["Kaynak", "Bağlantı"], ...Object.values(KATALOG.KAYNAKLAR).map(k => [k.ad, k.url]), [],
+      [`ENTES TL kalemlerinde (röle, akım trafosu, 100 kvar kontaktör) Ağustos 2025 liste fiyatı × ${KATALOG.entesTLKatsayi} uygulanmıştır.`],
+      ["Tüm fiyatlar liste fiyatıdır ve KDV hariçtir; teklif öncesi tedarikçiden güncel fiyat alınmalıdır."]];
+    const w4 = XLSX.utils.aoa_to_sheet(ky); w4["!cols"] = [{ wch: 70 }, { wch: 90 }];
+    XLSX.utils.book_append_sheet(wb, w4, "Fiyat Kaynakları");
+    return XLSX.write(wb, { bookType: "xlsx", type: "array" });
+  }
+
+  async function kaydet(ad, veri) {
+    if (indir) {
+      try { await indir.save({ filename: ad, data: veri }); $("durum").textContent = "Excel dosyası kaydedildi."; }
+      catch (e) { $("durum").textContent = e && e.code === "declined" ? "İndirme iptal edildi." : "Bu görünümde dosya kaydedilemiyor; sayfayı tarayıcıda açın."; }
+      return;
+    }
+    const url = URL.createObjectURL(new Blob([veri], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+    const a = document.createElement("a"); a.href = url; a.download = ad; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    $("durum").textContent = "Excel dosyası indirildi.";
+  }
+
+  $("xlsx").onclick = () => {
+    if (!sonuc) return;
+    if (typeof XLSX === "undefined") { $("durum").textContent = "Excel kütüphanesi yüklenemedi (internet bağlantısı gerekli)."; return; }
+    kaydet(`Kompanzasyon_Malzeme_Listesi_${sonuc.girdi.marka}.xlsx`, excel(sonuc));
+  };
+  $("kopya").onclick = async () => {
+    if (!sonuc) return;
+    const isk = sonuc.girdi.iskonto / 100;
+    const satir = [["Grup", "Marka", "Ürün kodu", "Açıklama", "Adet", "Birim fiyat (TL)", "Tutar (TL)"].join("\t"),
+      ...sonuc.malzeme.satirlar.map(r => [r.grup, r.marka, r.kod, r.tanim, r.adet, r.liste == null ? "teklif" : T(r.liste * (1 - isk), 2), r.liste == null ? "" : T(r.liste * (1 - isk) * r.adet, 2)].join("\t"))];
+    try { await navigator.clipboard.writeText(satir.join("\n")); $("durum").textContent = "Tablo panoya kopyalandı; Excel'e yapıştırabilirsiniz."; }
+    catch (e) { $("durum").textContent = "Kopyalama bu görünümde engellendi."; }
+  };
+
+  // ---------------------------------------------------------- Fatura yardımcısı
+  function fatura() {
+    const kwh = +$("kwh").value, kvarh = +$("kvarh").value;
+    const c = kwh > 0 && kvarh >= 0 ? Math.cos(Math.atan(kvarh / kwh)) : null;
+    $("fatCos").textContent = c ? T(c, 3) : "—";
+    return c;
+  }
+  $("kwh").oninput = $("kvarh").oninput = fatura;
+  $("fatUygula").onclick = () => { const c = fatura(); if (c) { $("cosMax").value = c.toFixed(3); secim = 0; hesapla(); } };
+
+  // ---------------------------------------------------------- Form olayları
+  function doldur(v) {
+    for (const k of ALANLAR) if (v[k] != null && isFinite(v[k])) $(k).value = v[k];
+    if (v.marka) $("marka").value = v.marka;
+    if (v.maxKademe) $("maxKademe").value = String(v.maxKademe);
+    $("ucuncu").checked = !!v.ucuncu;
+  }
+  $("form").addEventListener("input", () => { secim = 0; hesapla(); });
+  $("form").addEventListener("submit", e => e.preventDefault());
+  $("ornek").onclick = () => { doldur(ORNEK); secim = 0; hesapla(); };
+  $("sifirla").onclick = () => { for (const k of ["pMax", "cosMax", "pMin", "cosMin", "gh", "thdu", "thdi"]) $(k).value = ""; hesapla(); };
+
+  // ---------------------------------------------------------- Sabit içerik
+  const VERI = [
+    ["Şebeke gerilimi (V)", "Ana pano voltmetresi veya analizör", "Kondansatör akımı Ic = 1000·Qc/(√3·U), plaka gücü, kablo ve sigorta seçimi"],
+    ["Trafo gücü (kVA) ve uk (%)", "Trafo etiketi", "Kısa devre akımı Isc, rezonans mertebesi h_r ve Gh/Sn oranı"],
+    ["En yüksek yükte P (kW) ve cosφ", "En az bir hafta enerji analizörü kaydı veya sayaç demant değeri", "Gerekli güç Qc = P·(tanφ1 − tanφ2), bankanın toplam gücü"],
+    ["En düşük yükte P (kW) ve cosφ", "Gece, hafta sonu veya vardiya arası ölçüm", "En küçük kademe; hafif yükte aşırı kompanzasyonu önlemek için"],
+    ["Son 12 ayın aktif (kWh) ve reaktif (kVArh) enerjisi", "Elektrik faturaları", "Ortalama cosφ, reaktif ceza durumu ve ölçümlerin sağlaması"],
+    ["Doğrusal olmayan yükler (kW)", "Makine listesi: sürücü, UPS, doğrultucu, kaynak makinesi, LED sürücü", "Gh/Sn oranıyla standart / detuned / filtre kararı"],
+    ["THDu, THDi ve harmonik spektrumu", "Güç kalitesi analizörü (5., 7., 11., 13. harmonikler)", "Detuned reaktör ve kondansatör gerilimi kararı"],
+    ["Ana besleme akımı ve bara/kablo ölçüsü", "Ana pano, kompakt şalter etiketi", "Akım trafosu oranı, CT'nin takılacağı yer ve röle C/k ayarı"],
+    ["Bağlantı (sözleşme) gücü ve dağıtım şirketi", "Abonelik sözleşmesi, fatura", "EPDK reaktif sınırları: endüktif %20, kapasitif %15 (50 kVA üstü)"],
+    ["Mevcut kompanzasyon (varsa)", "Yerinde inceleme: kademeler, arızalı kondansatör, röle ayarları", "Mevcut panonun yenilenmesi veya büyütülmesi kararı"],
+    ["Pano yeri ve ortam sıcaklığı", "Yerinde inceleme", "Havalandırma (fan, termostat), IP sınıfı ve pano boyutu"]
+  ];
+  $("veriListe").innerHTML = VERI.map(([a, b, c]) => `<li><b>${a}</b><span>Nereden: ${b}</span><em>Kullanıldığı yer: ${c}</em></li>`).join("");
+
+  // Kenardaki "Hazırlayan" çıkıntısı: tıklayınca kayıp açılır / kapanır
+  $("kimlikBtn").addEventListener("click", () => {
+    const acik = $("kimlik").classList.toggle("acik");
+    $("kimlikBtn").setAttribute("aria-expanded", acik);
+  });
+
+  // Başlangıç: kayıtlı girdi varsa onu, yoksa örnek tesisi yükle
+  let kayitli = null;
+  try { kayitli = JSON.parse(localStorage.getItem("kmp-girdi-2") || "null"); } catch (e) {}
+  doldur(kayitli && kayitli.pMax ? kayitli : ORNEK);
+  fatura();
+  hesapla();
+}
+
+</script>
+</body>
+</html>
